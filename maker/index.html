@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart Maker｜譜面画像を作る</title>
+<meta name="description" content="譜面の録画から、譜面全体を1枚にした画像を作ります。動画はこのブラウザの中だけで処理されます。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chart Viewer">
+<meta property="og:title" content="Chart Maker｜譜面画像を作る">
+<meta property="og:description" content="譜面制作画面の録画から、譜面全体画像を作ります">
+<meta property="og:url" content="https://qoo21.github.io/chart/maker/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+2:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css?v=9e9685f07c">
+<link rel="stylesheet" href="../assets/maker.css?v=9e9685f07c">
+</head>
+<body class="mk-page">
+<header class="top">
+  <div class="wrap">
+    <h1><a href="../maker/" style="color:inherit;text-decoration:none">Chart Maker</a></h1>
+    <a class="navlink" href="../">譜面を探す</a>
+    <button class="theme" id="themeBtn" type="button" title="明るさを切り替える" aria-label="明るさを切り替える"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<!-- ★ v117 作り直し（A案：1つの画面で「動画」と「譜面」を切り替える）
+     data-state: empty（何も開いていない）・before（作る前）・making（作成中）・made（できた後）／ data-view: video・chart -->
+<main class="mk" id="mk" data-state="empty" data-view="video">
+  <div class="mk-head" id="mkHead">
+    <div class="mk-files">
+      <label class="mk-pick" id="filePick" hidden><select id="fileSelect" aria-label="読み込んだファイル"></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+      <div class="mk-chips" id="fileChips" hidden></div>
+      <button class="mk-btn mk-open" id="selectFilesBtn" type="button" aria-label="ファイルを開く"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><span class="only-pc">ファイルを</span>開く</span></button>
+      <input type="file" id="filesInput" accept="video/*,image/*" multiple hidden>
+    </div>
+    <div class="mk-tabs" role="tablist" aria-label="動画と譜面の切り替え">
+      <button type="button" role="tab" id="tabVideo" aria-controls="mkStage" aria-selected="true">動画</button>
+      <button type="button" role="tab" id="tabChart" aria-controls="mkStage" aria-selected="false" tabindex="-1">譜面</button>
+    </div>
+  </div>
+
+  <!-- 書き込み中の上の帯（スマホ） -->
+  <div class="mk-wbar">
+    <div class="mk-irow"><button class="mk-ibtn" type="button" data-ink="undo" aria-label="元に戻す" title="元に戻す" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5L4.5 9l4 4"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-4"/></svg></button><button class="mk-ibtn" type="button" data-ink="redo" aria-label="やり直す" title="やり直す" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l4 4-4 4"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h4"/></svg></button></div>
+    <b>書き込み</b>
+    <button class="mk-done" type="button" data-ink="done">完了</button>
+  </div>
+
+  <div class="mk-body" id="mkBody">
+    <div class="mk-stage" id="mkStage">
+      <!-- 動画：水色の枠の中が画像になる -->
+      <div class="mk-video" id="videoPane" hidden>
+        <div class="mk-tip"><p>水色の枠を、譜面のところに合わせてください</p><p class="mk-pcts only-pc"><span>左 <b data-crop="left">18.0%</b></span><span>右 <b data-crop="right">78.5%</b></span></p></div>
+        <div class="mk-vbox" id="videoBox">
+          <video id="videoPreview" playsinline preload="auto" disablepictureinpicture></video>
+          <i class="mk-dark l"></i><i class="mk-dark r"></i><i class="mk-frame"></i>
+          <button class="mk-grip l" id="cropLeftGrip" type="button" role="slider" aria-label="左端を動かす" aria-valuemin="0" aria-valuemax="100"><i></i></button>
+          <button class="mk-grip r" id="cropRightGrip" type="button" role="slider" aria-label="右端を動かす" aria-valuemin="0" aria-valuemax="100"><i></i></button>
+        </div>
+        <p class="mk-pcts only-sp"><span>左 <b data-crop="left">18.0%</b></span><span>右 <b data-crop="right">78.5%</b></span></p>
+      </div>
+      <!-- 譜面：見えている所だけを chartCanvas に描く -->
+      <div class="mk-chart" id="viewerViewport" hidden>
+        <canvas id="chartCanvas"></canvas>
+        <div id="playheadBar"><span id="playheadTimeBadge">0:00.0</span></div>
+        <textarea id="inkInput" aria-label="書き込む文字" rows="1" spellcheck="false" autocomplete="off" hidden></textarea>
+      </div>
+      <div class="mk-empty" id="emptyPane">
+        <p id="emptyText">譜面の録画（と作成済みの画像）を選んでください。<span class="only-mouse">ドラッグ＆ドロップでも読み込めます。</span></p>
+        <button class="mk-white" id="emptyBtn" type="button">ファイルを開く</button>
+      </div>
+      <div class="mk-zoom" id="zoomBar">
+        <button class="mk-dbtn only-pc" id="zoomOutBtn" type="button" aria-label="縮小"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button class="mk-dbtn mk-pct only-pc" id="zoomLevelLabel" type="button" title="押すと全体を表示">100%</button>
+        <button class="mk-dbtn only-pc" id="zoomInBtn" type="button" aria-label="拡大"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="mk-dbtn" id="fullscreenBtn" type="button" aria-label="全画面"><svg class="i-full" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="i-unfull" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
+      </div>
+    </div>
+
+    <!-- 書き込みの道具（PC は譜面の左上、スマホは譜面の下） -->
+    <div class="mk-ink" id="inkPanel" role="toolbar" aria-label="書き込みの道具">
+      <div class="mk-tools"><button class="mk-tool" type="button" data-tool="pen" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L16.6 4.2a2 2 0 0 1 3 3L8.4 18.8z"/><path d="M14.4 6.4l3 3"/></svg><span>ペン</span></button><button class="mk-tool" type="button" data-tool="text" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></svg><span>文字</span></button><button class="mk-tool" type="button" data-tool="erase" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 19.4l-4.4-4.4a1.9 1.9 0 0 1 0-2.7l8-8a1.9 1.9 0 0 1 2.7 0l4.7 4.7a1.9 1.9 0 0 1 0 2.7l-7.7 7.7zM8.4 8.2l7.4 7.4M8.6 19.4H20"/></svg><span>消す</span></button><button class="mk-tool" type="button" data-tool="hand" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/></svg><span>動かす</span></button></div>
+      <span class="mk-sep only-pc"></span>
+      <div class="mk-palette">
+        <div class="mk-irow"><button class="mk-color" type="button" data-color="#ffffff" aria-label="白" aria-pressed="false"><i style="background:#ffffff"></i></button><button class="mk-color" type="button" data-color="#ffd43b" aria-label="黄" aria-pressed="true"><i style="background:#ffd43b"></i></button><button class="mk-color" type="button" data-color="#ff5c8a" aria-label="赤" aria-pressed="false"><i style="background:#ff5c8a"></i></button><button class="mk-color" type="button" data-color="#59d3f3" aria-label="青" aria-pressed="false"><i style="background:#59d3f3"></i></button><button class="mk-color" type="button" data-color="#56e39f" aria-label="緑" aria-pressed="false"><i style="background:#56e39f"></i></button></div>
+        <span class="mk-sep"></span>
+        <div class="mk-irow"><button class="mk-size" type="button" data-size="0" aria-label="細い" aria-pressed="false"><i style="width:5px;height:5px"></i><b style="font-size:13px">あ</b></button><button class="mk-size" type="button" data-size="1" aria-label="ふつう" aria-pressed="true"><i style="width:9px;height:9px"></i><b style="font-size:17px">あ</b></button><button class="mk-size" type="button" data-size="2" aria-label="太い" aria-pressed="false"><i style="width:15px;height:15px"></i><b style="font-size:22px">あ</b></button></div>
+      </div>
+      <p class="mk-inkhint" data-for="erase">線や文字をなぞると消えます</p>
+      <p class="mk-inkhint" data-for="hand"><span class="only-sp">ドラッグで動かす・2本指で拡大</span><span class="only-pc">ドラッグで動かす・ホイールで拡大</span></p>
+      <span class="mk-sep only-pc"></span>
+      <div class="mk-irow only-pc"><button class="mk-ibtn" type="button" data-ink="undo" aria-label="元に戻す" title="元に戻す" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5L4.5 9l4 4"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-4"/></svg></button><button class="mk-ibtn" type="button" data-ink="redo" aria-label="やり直す" title="やり直す" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l4 4-4 4"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h4"/></svg></button></div>
+    </div>
+  </div>
+
+  <!-- 再生ボタン・再生の棒・〇倍（動画と譜面で共通の1本。作る前は、棒の両端が作る範囲） -->
+  <div class="mk-transport" id="mainTransportBar">
+    <button class="mk-play" id="playPauseBtn" type="button" aria-label="再生"><svg class="i-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><svg class="i-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <span class="mk-now" id="timeNow">0:00.0</span>
+    <div class="mk-seek" id="seekBox">
+      <i class="mk-track"></i><i class="mk-fill" id="seekFill"></i><i class="mk-part" id="seekPart"></i>
+      <input type="range" id="seekSlider" min="0" max="100" step="0.02" value="0" aria-label="再生位置">
+      <button class="mk-trim l" id="trimStartGrip" type="button" role="slider" aria-label="作り始める所を動かす"><i></i></button>
+      <button class="mk-trim r" id="trimEndGrip" type="button" role="slider" aria-label="作り終わる所を動かす"><i></i></button>
+      <i class="mk-knob" id="seekKnob"></i>
+    </div>
+    <span class="mk-end" id="timeEnd">0:00.0</span>
+    <select class="mk-rate" id="playbackRateSelect" aria-label="再生速度"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select>
+  </div>
+
+  <!-- 作成中（再生の帯と同じ所に出す） -->
+  <div class="mk-making" id="progressContainer">
+    <div class="mk-irow"><b id="progressPercent">0%</b><span id="progressText" role="status">準備中…</span><button class="mk-stop" id="progressStopBtn" type="button">停止</button></div>
+    <div class="mk-bar"><i id="progressBar"></i></div>
+  </div>
+
+  <!-- お知らせ（読み取れなかった時など。ふだんは出ない） -->
+  <div class="mk-note" id="mkNote" role="status" hidden><p id="mkNoteText"></p><button class="mk-ibtn" id="mkNoteClose" type="button" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+  <!-- 動画の時の下のボタン -->
+  <div class="mk-foot mk-foot-video">
+    <div class="mk-range"><button class="mk-here" id="setStartBtn" type="button">ここから</button><span><span id="trimText">0:00.0 〜 0:00.0</span> を作る</span><button class="mk-here" id="setEndBtn" type="button">ここまで</button></div>
+    <div class="mk-acts">
+      <button class="mk-btn" id="batchGenerateBtn" type="button" hidden>未作成をまとめて作成</button>
+      <button class="mk-btn primary" id="generateBtn" type="button" disabled>譜面画像を作成</button>
+    </div>
+  </div>
+  <!-- 譜面の時の下のボタン -->
+  <div class="mk-foot mk-foot-chart">
+    <button class="mk-btn" id="inkStartBtn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L16.6 4.2a2 2 0 0 1 3 3L8.4 18.8z"/><path d="M14.4 6.4l3 3"/></svg>書き込む</button>
+    <button class="mk-btn" id="tuneBtn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20"/><circle cx="15" cy="7.5" r="2.5"/><circle cx="9" cy="16.5" r="2.5"/></svg>調整</button>
+    <button class="mk-btn primary" type="button" data-save>画像を保存</button>
+  </div>
+  <!-- 書き込み中の下のボタン（PC） -->
+  <div class="mk-foot mk-foot-ink only-pc">
+    <button class="mk-btn" type="button" data-ink="done">書き込みを完了</button>
+    <span class="mk-hint">書き込みは、保存する画像にも入ります</span>
+    <button class="mk-btn primary" type="button" data-save>画像を保存</button>
+  </div>
+</main>
+
+<!-- 調整 -->
+<dialog class="mk-sheet" id="tuneSheet" aria-label="調整">
+  <div class="mk-sheet-top"><h2>調整</h2><button class="mk-ibtn" type="button" data-close aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mk-seg" role="group" aria-label="並べ方">
+    <button type="button" data-layout="grid" aria-pressed="true">折り返して並べる</button>
+    <button type="button" data-layout="single" aria-pressed="false">1本の縦長にする</button>
+  </div>
+  <div class="mk-line" id="colHeightRow"><label for="colHeightInput">1列の高さ</label>
+    <button class="mk-step" id="colHeightDown" type="button" aria-label="低くする"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <input type="number" id="colHeightInput" step="100" min="400" max="16000" value="8000" inputmode="numeric">
+    <button class="mk-step" id="colHeightUp" type="button" aria-label="高くする"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <label class="mk-line">再生位置バー<input type="checkbox" id="showPlayheadToggle" checked></label>
+  <label class="mk-line">バーを追いかける<input type="checkbox" id="followPlayheadToggle" checked></label>
+  <div class="mk-line mk-offset"><label for="playheadOffsetSlider">バーのずれ</label>
+    <input type="range" id="playheadOffsetSlider" min="-2" max="2" step="0.01" value="0">
+    <b id="playheadOffsetText">0.00秒</b>
+    <button class="mk-here" id="resetOffsetBtn" type="button">0に戻す</button>
+  </div>
+  <p class="mk-hint"><span class="only-sp">ドラッグで移動、2本指で拡大縮小。ダブルタップでその位置から再生できます。</span><span class="only-pc">ドラッグで移動、ホイールで拡大縮小。ダブルクリックでその位置から再生できます。</span></p>
+</dialog>
+
+<!-- 保存した後の案内 -->
+<dialog class="mk-sheet" id="savedSheet" aria-label="画像を保存しました">
+  <div class="mk-sheet-top"><h2>画像を保存しました</h2><button class="mk-ibtn" type="button" data-close aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p>この画像を、Discord で <code>/mypage</code> の <code>image</code> に添付して送ると、どの譜面に付けるかを選べます。付けた後に「公開」（公開した後は「保存」）を押すと、譜面ビューアの譜面のページに表示されます。</p>
+  <button class="mk-btn primary" type="button" data-close>閉じる</button>
+</dialog>
+<!-- ★ v33 追加: 権利表記（非公式のファンサイトであること・ゲームの画像の権利） -->
+<footer class="foot">
+  <div class="wrap">
+    <p>このサイトは非公式のファンサイトです。株式会社セガ・株式会社Colorful Palette・クリプトン・フューチャー・メディア株式会社とは関係ありません。</p>
+    <p>楽曲のジャケット画像など、ゲームの画像の著作権その他の権利は、各権利者に帰属します。</p>
+    <p class="copy-r">© SEGA / © Colorful Palette Inc. / © Crypton Future Media, INC. www.piapro.net All rights reserved.</p>
+    <p class="foot-links"><a href="../terms/">利用規約</a></p><!-- ★ v47 追加 -->
+  </div>
+</footer>
+<script src="../assets/maker.js?v=9e9685f07c"></script>
+</body>
+</html>
